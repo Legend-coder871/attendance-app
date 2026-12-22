@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// A location where people attend. Names are NOT unique so a soft-deleted
+// center's name can be reused later.
+model Center {
+  id        String    @id @default(uuid())
+  name      String
+  location  String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+  people    Person[]
+
+  @@index([updatedAt])
+}
+
+model Person {
+  id        String             @id @default(uuid())
+  fullName  String
+  centerId  String
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+  deletedAt DateTime?
+  center    Center             @relation(fields: [centerId], references: [id])
+  records   AttendanceRecord[]
+
+  @@index([updatedAt])
+  @@index([centerId])
+}
+
+// One row per person per day. The unique pair stops duplicate days.
+model AttendanceRecord {
+  id        String    @id @default(uuid())
+  personId  String
+  date      DateTime  @db.Date
+  present   Boolean
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+  person    Person    @relation(fields: [personId], references: [id])
+
+  @@unique([personId, date])
+  @@index([updatedAt])
+}
+
+// Login accounts. Only ADMIN exists for now.
+model User {
+  id           String   @id @default(uuid())
+  username     String   @unique
+  passwordHash String
+  role         String   @default("ADMIN")
+  createdAt    DateTime @default(now())
+}
